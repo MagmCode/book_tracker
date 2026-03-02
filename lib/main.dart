@@ -52,6 +52,8 @@ class _HomeScreenState extends State<HomeScreen> {
     Book(title: 'Hábitos Atómicos', author: 'James Clear', progress: 0.5),
     Book(title: 'Clean Code', author: 'Robert C. Martin', progress: 0.2),
     Book(title: 'El Señor de los Anillos', author: 'J.R.R. Tolkien', progress: 0.8),
+    Book(title: 'Sí, Si Es Contigo', author: 'Calle y Poché', progress: 0.3),
+    Book(title: 'Harry Potter', author: 'J.K. Rowling', progress: 0.3),
   ];
 
   // Controladores para capturar el texto que escriba el usuario
