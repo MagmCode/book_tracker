@@ -145,11 +145,13 @@ class _AddBookScreenState extends State<AddBookScreen> {
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty)
+                        if (value == null || value.trim().isEmpty) {
                           return 'Requerido';
+                        }
                         if (int.tryParse(value) == null ||
-                            int.parse(value) <= 0)
+                            int.parse(value) <= 0) {
                           return 'Mayor a 0';
+                        }
                         return null;
                       },
                       onSaved: (value) =>
@@ -168,10 +170,12 @@ class _AddBookScreenState extends State<AddBookScreen> {
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty)
+                        if (value == null || value.trim().isEmpty) {
                           return 'Requerido';
-                        if (int.tryParse(value) == null || int.parse(value) < 0)
+                        }
+                        if (int.tryParse(value) == null || int.parse(value) < 0) {
                           return 'Mayor a 0';
+                        }
                         return null;
                       },
                       onSaved: (value) =>
