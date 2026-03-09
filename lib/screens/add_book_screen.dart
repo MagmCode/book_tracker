@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/book.dart';
 
 class AddBookScreen extends StatefulWidget {
-  final Book? book; // Permite recibir un libro para editarlo
+  final Book? book;
 
   const AddBookScreen({super.key, this.book});
 
@@ -11,193 +11,248 @@ class AddBookScreen extends StatefulWidget {
 }
 
 class _AddBookScreenState extends State<AddBookScreen> {
-  // Clave global para validar el formulario
+  // Estado para controlar si vemos el buscador o el formulario manual
+  bool _isManualForm = false;
+
   final _formKey = GlobalKey<FormState>();
 
-  // Variables para guardar lo que el usuario escribe
+  // Variables del formulario
   String _title = '';
   String _author = '';
   String _portadaUrl = '';
+  String _editorial = '';
+  String _idioma = '';
+  String _sinopsis = '';
   int _paginasTotales = 0;
   int _paginaActual = 0;
+  BookState _estadoActual = BookState.pendiente;
 
-  // Determinamos el estado del libro según las páginas leídas
-  BookState _calcularEstado(int actual, int total) {
-    if (actual <= 0) return BookState.pendiente;
-    if (actual >= total) return BookState.terminado;
-    return BookState.leyendo;
+  @override
+  void initState() {
+    super.initState();
+    // Si entramos a editar un libro existente, abrimos el formulario directo
+    if (widget.book != null) {
+      _isManualForm = true;
+      _estadoActual = widget.book!.estado;
+    }
   }
 
-  // Función que se ejecuta al presionar "Guardar"
   void _saveForm() {
-    // Verificamos si los campos son válidos
     if (_formKey.currentState!.validate()) {
-      _formKey.currentState!.save(); // Guarda los valores en las variables
+      _formKey.currentState!.save();
 
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      // Creamos el nuevo objeto Book
       final newBook = Book(
-        id:
-            widget.book?.id ??
-            DateTime.now().toString(), // Mantenemos el ID si estamos editando
+        id: widget.book?.id ?? timestamp.toString(),
         title: _title,
         author: _author,
-        portadaUrl: _portadaUrl.isNotEmpty
-            ? _portadaUrl
-            : (widget.book?.portadaUrl ??
-                  'https://picsum.photos/seed/$timestamp/200/300'),
+        portadaUrl: _portadaUrl.isNotEmpty ? _portadaUrl : 'https://picsum.photos/seed/$timestamp/200/300',
         paginasTotales: _paginasTotales,
         paginaActual: _paginaActual,
-        estado: _calcularEstado(_paginaActual, _paginasTotales),
+        estado: _estadoActual,
+        editorial: _editorial,
+        idioma: _idioma,
+        sinopsis: _sinopsis,
       );
 
-      // Regresamos a la pantalla anterior pasando el nuevo libro
       Navigator.pop(context, newBook);
     }
+  }
+
+  // --- VISTA 1: Buscador Global (Simulado) ---
+  Widget _buildSearchView() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  decoration: InputDecoration(
+                    hintText: 'Buscar título, autor o ISBN...',
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: Colors.grey[200],
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Botón para entrar al registro manual
+              Container(
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, shape: BoxShape.circle),
+                child: IconButton(
+                  icon: const Icon(Icons.edit_note, color: Colors.white),
+                  tooltip: 'Añadir Manualmente',
+                  onPressed: () => setState(() => _isManualForm = true),
+                ),
+              )
+            ],
+          ),
+        ),
+        const Expanded(
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.search_off, size: 60, color: Colors.grey),
+                SizedBox(height: 16),
+                Text('Busca un libro en la base global\no presiona el botón para añadirlo manualmente.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+              ],
+            ),
+          ),
+        )
+      ],
+    );
+  }
+
+  // --- VISTA 2: Formulario Completo Manual ---
+  Widget _buildManualForm() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16.0),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Botón para volver al buscador (solo si es nuevo libro)
+            if (widget.book == null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _isManualForm = false),
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Volver al buscador'),
+                ),
+              ),
+            
+            // Selector de Portada (Simulado)
+            Center(
+              child: Stack(
+                children: [
+                  Container(
+                    width: 120, height: 180,
+                    decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(8)),
+                    child: widget.book?.portadaUrl != null 
+                        ? Image.network(widget.book!.portadaUrl, fit: BoxFit.cover) 
+                        : const Icon(Icons.add_photo_alternate, size: 50, color: Colors.grey),
+                  ),
+                  Positioned(
+                    bottom: -10, right: -10,
+                    child: IconButton(icon: const Icon(Icons.camera_alt, color: Colors.deepPurple), onPressed: () {}),
+                  )
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // Campos Básicos
+            TextFormField(
+              initialValue: widget.book?.title,
+              decoration: const InputDecoration(labelText: 'Título del libro', border: OutlineInputBorder(), prefixIcon: Icon(Icons.title)),
+              validator: (v) => v!.trim().isEmpty ? 'Requerido' : null,
+              onSaved: (v) => _title = v!.trim(),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              initialValue: widget.book?.author,
+              decoration: const InputDecoration(labelText: 'Autor', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person)),
+              validator: (v) => v!.trim().isEmpty ? 'Requerido' : null,
+              onSaved: (v) => _author = v!.trim(),
+            ),
+            const SizedBox(height: 16),
+            
+            // --- NUEVOS CAMPOS ---
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: widget.book?.editorial,
+                    decoration: const InputDecoration(labelText: 'Editorial', border: OutlineInputBorder()),
+                    onSaved: (v) => _editorial = v?.trim() ?? '',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: widget.book?.idioma,
+                    decoration: const InputDecoration(labelText: 'Idioma', border: OutlineInputBorder()),
+                    onSaved: (v) => _idioma = v?.trim() ?? '',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            
+            // Páginas y Estado
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: widget.book?.paginasTotales.toString() ?? '',
+                    decoration: const InputDecoration(labelText: 'Págs. Totales', border: OutlineInputBorder()),
+                    keyboardType: TextInputType.number,
+                    validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0 ? 'Inválido' : null,
+                    onSaved: (v) => _paginasTotales = int.parse(v!),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DropdownButtonFormField<BookState>(
+                    value: _estadoActual,
+                    decoration: const InputDecoration(labelText: 'Estado', border: OutlineInputBorder()),
+                    items: const [
+                      DropdownMenuItem(value: BookState.pendiente, child: Text('Por Leer')),
+                      DropdownMenuItem(value: BookState.leyendo, child: Text('Leyendo')),
+                      DropdownMenuItem(value: BookState.terminado, child: Text('Leído')),
+                      DropdownMenuItem(value: BookState.abandonado, child: Text('Abandonado')),
+                    ],
+                    onChanged: (val) => setState(() => _estadoActual = val!),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // URL y Sinopsis
+            TextFormField(
+              initialValue: widget.book?.portadaUrl,
+              decoration: const InputDecoration(labelText: 'URL de Portada', border: OutlineInputBorder(), prefixIcon: Icon(Icons.link)),
+              onSaved: (v) => _portadaUrl = v?.trim() ?? '',
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              initialValue: widget.book?.sinopsis,
+              maxLines: 4,
+              decoration: const InputDecoration(labelText: 'Sinopsis', border: OutlineInputBorder(), alignLabelWithHint: true),
+              onSaved: (v) => _sinopsis = v?.trim() ?? '',
+            ),
+
+            const SizedBox(height: 32),
+            ElevatedButton.icon(
+              onPressed: _saveForm,
+              icon: const Icon(Icons.save),
+              label: const Text('Guardar Libro'),
+              style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16), backgroundColor: Theme.of(context).colorScheme.primary, foregroundColor: Colors.white),
+            ),
+            const SizedBox(height: 40),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.book == null ? 'Añadir Nuevo Libro' : 'Editar Libro',
-        ),
+        title: Text(widget.book == null ? 'Añadir Libro' : 'Editar Libro'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: Colors.black,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                initialValue: widget.book?.title,
-                decoration: const InputDecoration(
-                  labelText: 'Título del libro',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.title),
-                ),
-                textInputAction: TextInputAction.next,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Por favor ingresa un título.';
-                  }
-                  return null;
-                },
-                onSaved: (value) => _title = value!.trim(),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                initialValue: widget.book?.author,
-                decoration: const InputDecoration(
-                  labelText: 'Autor',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.person),
-                ),
-                textInputAction: TextInputAction.next,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Por favor ingresa el autor.';
-                  }
-                  return null;
-                },
-                onSaved: (value) => _author = value!.trim(),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                initialValue: widget.book?.portadaUrl,
-                decoration: const InputDecoration(
-                  labelText: 'URL de la portada',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.image),
-                  helperText: 'Ejemplo: https://.../imagen.jpg',
-                ),
-                keyboardType: TextInputType.url,
-                textInputAction: TextInputAction.next,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return null;
-                  }
-                  final uri = Uri.tryParse(value.trim());
-                  final isHttp =
-                      uri != null &&
-                      (uri.scheme == 'http' || uri.scheme == 'https');
-                  if (!isHttp) {
-                    return 'Ingresa una URL válida (http o https).';
-                  }
-                  return null;
-                },
-                onSaved: (value) => _portadaUrl = value?.trim() ?? '',
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      initialValue:
-                          widget.book?.paginasTotales.toString() ?? '',
-                      decoration: const InputDecoration(
-                        labelText: 'Páginas Totales',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.book),
-                      ),
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Requerido';
-                        }
-                        if (int.tryParse(value) == null ||
-                            int.parse(value) <= 0) {
-                          return 'Mayor a 0';
-                        }
-                        return null;
-                      },
-                      onSaved: (value) =>
-                          _paginasTotales = int.parse(value!.trim()),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: widget.book?.paginaActual.toString() ?? '0',
-                      decoration: const InputDecoration(
-                        labelText: 'Páginas Leídas',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.bookmark),
-                      ),
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Requerido';
-                        }
-                        if (int.tryParse(value) == null || int.parse(value) < 0) {
-                          return 'Mayor a 0';
-                        }
-                        return null;
-                      },
-                      onSaved: (value) =>
-                          _paginaActual = int.parse(value!.trim()),
-                      onFieldSubmitted: (_) => _saveForm(),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              ElevatedButton.icon(
-                onPressed: _saveForm,
-                icon: const Icon(Icons.save),
-                label: const Text('Guardar Libro'),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      body: _isManualForm ? _buildManualForm() : _buildSearchView(),
     );
   }
 }
