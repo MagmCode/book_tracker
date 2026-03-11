@@ -47,6 +47,58 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => books.add(book));
   }
 
+  // Método para mostrar el menú inferior (Bottom Sheet)
+  void _showAddBookMenu() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF23262D),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (context) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(width: 40, height: 5, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(10))),
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('Add a book', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+            const Divider(color: Colors.white10, height: 1),
+            ListTile(
+              leading: const Icon(Icons.search, color: Colors.white70),
+              title: const Text('By search', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                _navigateTo(const SearchBookScreen());
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.qr_code_scanner, color: Colors.white70),
+              title: const Text('By barcode', style: TextStyle(color: Colors.white)),
+              onTap: () { Navigator.pop(context); }, // Función pendiente
+            ),
+            ListTile(
+              leading: const Icon(Icons.keyboard, color: Colors.white70),
+              title: const Text('By input', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                _navigateTo(const ManualBookFormScreen());
+              },
+            ),
+            const SizedBox(height: 20),
+          ],
+        );
+      }
+    );
+  }
+
+  // NUEVO: Navegador para las pantallas de agregar libro
+  Future<void> _navigateTo(Widget screen) async {
+    final newBook = await Navigator.push<Book>(context, MaterialPageRoute(builder: (context) => screen));
+    if (newBook != null) _addBook(newBook);
+  }
+
+
   // --- COMPONENTES AUXILIARES ---
 
   Widget _buildSectionTitle(String title, {String? actionText}) {
@@ -143,7 +195,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildAddBookCard() {
-    return Container(
+    return GestureDetector(
+      onTap: _showAddBookMenu, // Conectamos el toque con el menú inferior
+      child: Container(
       margin: const EdgeInsets.only(right: 15, top: 30, bottom: 10),
       padding: const EdgeInsets.all(30),
       decoration: BoxDecoration(
@@ -178,6 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
           )
         ],
       ),
+      )
     );
   }
 
